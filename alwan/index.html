@@ -200,6 +200,7 @@
   <input type="password" id="lockPinInput" inputmode="numeric" maxlength="8" style="max-width:200px;text-align:center;font-size:22px;letter-spacing:8px;" placeholder="••••">
   <input type="password" id="lockPinConfirm" inputmode="numeric" maxlength="8" style="max-width:200px;text-align:center;font-size:22px;letter-spacing:8px;margin-top:10px;display:none;" placeholder="تأكيد الرمز">
   <button class="btn-primary" id="lockSubmitBtn" style="margin-top:16px;width:200px;">دخول</button>
+  <button id="lockResetBtn" style="margin-top:10px;width:200px;background:transparent;border:1px solid var(--border);color:var(--text);padding:10px;border-radius:10px;">استعادة رمز الدخول</button>
   <p id="lockError" style="color:var(--danger);font-size:13px;margin-top:10px;display:none;"></p>
 </div>
 
@@ -3423,6 +3424,8 @@ function setupLockScreen(){
     ? 'لحماية بيانات المكتب'
     : 'اختر رمز من 4 أرقام على الأقل لحماية بياناتك من أي شخص آخر يفتح نفس الرابط';
   document.getElementById('lockPinConfirm').style.display = hasPin ? 'none' : 'block';
+  document.getElementById('lockSubmitBtn').textContent = hasPin ? 'دخول' : 'حفظ الرمز الجديد';
+  document.getElementById('lockResetBtn').style.display = hasPin ? 'block' : 'none';
   document.getElementById('lockPinInput').value = '';
   document.getElementById('lockPinConfirm').value = '';
   document.getElementById('lockError').style.display = 'none';
@@ -3450,6 +3453,13 @@ async function attemptUnlock(){
   }
 }
 document.getElementById('lockSubmitBtn').addEventListener('click', attemptUnlock);
+document.getElementById('lockResetBtn').addEventListener('click', async ()=>{
+  const ok = confirm('استعادة رمز الدخول؟ سيُطلب منك إنشاء رمز جديد. لن تُحذف الفواتير أو العملاء أو المنتجات أو الديون.');
+  if(!ok) return;
+  delete settings.pinHash;
+  await Store.set('settings', settings);
+  setupLockScreen();
+});
 document.getElementById('lockPinInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') attemptUnlock(); });
 document.getElementById('lockPinConfirm').addEventListener('keydown', (e)=>{ if(e.key==='Enter') attemptUnlock(); });
 
