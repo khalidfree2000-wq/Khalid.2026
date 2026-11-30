@@ -898,7 +898,10 @@ function fbDocRef(){
 }
 
 function settingsForSync(){
-  return settings; // settings holds no secrets, safe to sync as-is
+  // Keep the PIN hash local to each device. Never upload it to the cloud.
+  const safeSettings = { ...(settings || {}) };
+  delete safeSettings.pinHash;
+  return safeSettings;
 }
 
 async function pushToCloud(){
@@ -926,7 +929,14 @@ async function applyIncomingCloudData(data){
   if(data.suppliers) suppliers = data.suppliers;
   if(data.measures) measures = data.measures;
   if(Array.isArray(data.customerLedger)) customerLedger = data.customerLedger;
-  if(data.settings) settings = data.settings;
+  if(data.settings){
+    // Apply synced preferences, but never let a cloud snapshot replace this
+    // device's local PIN hash (older cloud data may still contain one).
+    const localPinHash = settings && settings.pinHash;
+    settings = { ...(settings || {}), ...(data.settings || {}) };
+    if(localPinHash) settings.pinHash = localPinHash;
+    else delete settings.pinHash;
+  }
   if(typeof data.invoiceCounter === 'number') invoiceCounter = data.invoiceCounter;
 
   // refresh local offline cache directly (bypasses Store.set to avoid re-triggering a cloud push)
